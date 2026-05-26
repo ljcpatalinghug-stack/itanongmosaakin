@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Itanong mo sa Akin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Georgia,"Times New Roman",serif;background:#b5161d;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px}
+.app{width:100%;max-width:760px;text-align:center}
+textarea{width:100%;min-height:64px;resize:none;border:none;outline:none;background:transparent;color:#fff;text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:clamp(18px,3.4vw,34px);line-height:1.2;font-weight:300;opacity:.72;letter-spacing:-.03em;caret-color:#fff;overflow:hidden}
+textarea::placeholder{color:rgba(255,255,255,.72)}
+textarea:focus::placeholder{color:transparent}
+.answer{margin-top:28px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:translateY(6px);transition:opacity 260ms ease,transform 260ms ease;pointer-events:none}
+.answer.show{opacity:1;transform:translateY(0)}
+.quote{font-size:clamp(16px,2.35vw,25px);line-height:1.32;font-weight:300;opacity:.76;letter-spacing:-.012em;max-width:720px}
+.quote.blink-fast{animation:blinkFast .18s steps(2,start) infinite}
+@keyframes blinkFast{0%,100%{opacity:1}50%{opacity:0}}
+.source{margin-top:12px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:400;opacity:.4;letter-spacing:.14em;text-transform:uppercase}
+@media(max-width:520px){body{padding:20px}.answer{margin-top:22px}}
+</style>
+</head>
+<body>
+<main class="app">
+<textarea id="question" placeholder="|"></textarea>
+<section id="answer" class="answer" aria-live="polite">
+<div id="quote" class="quote"></div>
+<div id="source" class="source"></div>
+</section>
+</main>
+<script>
+const responses=[
+{moods:["yes","go","confidence","dream"],triggers:["should i","can i","will i","go","try","start","continue","push","tuloy","ituloy","kaya","pwede","puwede","sige","simulan","subukan","laban","gawin","magagawa","dapat ba","gawin ko ba"],answers:[
+{text:"Walang himala. Ang himala ay nasa puso ng tao.",source:"Himala"},
+{text:"Kung walang kikilos, sinong kikilos? Kung di ngayon, kailan pa?",source:"Sister Stella L."},
+{text:"Akala mo lang wala, pero meron, meron, meron!",source:"Bata, Bata, Paano Ka Ginawa?"},
+{text:"Papunta pa lang tayo sa exciting part.",source:"The Legal Wife"},
+{text:"Negosyo o kalayaan? Bayan o sarili? Pumili ka!",source:"Heneral Luna"},
+{text:"Ang mundo ay isang malaking Quiapo, maraming snatcher, maagawan ka, lumaban ka!",source:"No Other Woman"},
+{text:"Saging lang ang may puso!",source:"Apoy sa Dibdib ng Samar"},
+{text:"Isang bala ka lang.",source:"Isang Bala Ka Lang"}]},
+{moods:["no","stop","warning","danger"],triggers:["stop","quit","leave","cancel","avoid","reject","ayaw","huwag","wag","itigil","alis","bitaw","tama na","di na","hindi na","red flag","delikado","danger","bad idea","iwan","hihiwalayan"],answers:[
+{text:"Bakit parang galit ka? Bakit parang kasalanan ko?",source:"Four Sisters and a Wedding"},
+{text:"Para kang karinderyang bukas sa lahat ng gustong kumain.",source:"Palimos ng Pag-ibig"},
+{text:"Ang kapatid ko’y tao, hindi baboy damo!",source:"Minsa'y Isang Gamu-gamo"},
+{text:"Huwag mo akong ma-Terry Terry. Iyong tanong ko ang sagutin mo.",source:"Minsan Lang Kita Iibigin"},
+{text:"Kapag puno na ang salop, dapat ka nang kalusin.",source:"FPJ movie quote"},
+{text:"Walang personalan, trabaho lang.",source:"Markang Bungo"},
+{text:"Marami ka pang bigas na kakainin.",source:"Batas sa Aking Kamay"},
+{text:"Ang baril, mabuting alipin ngunit masamang panginoon.",source:"Ang Lalaki, Ang Alamat, Ang Baril"}]},
+{moods:["love","relationship","romance","text"],triggers:["love","crush","date","text","relationship","ex","miss","mahal","jowa","asawa","heart","ligaw","gusto","kilig","balikan","chat","reply","seen","landi","manligaw","mahal ko","mahal niya","iniwan","iwan"],answers:[
+{text:"Mahal mo ba ako dahil kailangan mo ako, o kailangan mo ako dahil mahal mo ako?",source:"Milan"},
+{text:"Baka kaya tayo iniiwan ng taong mahal natin kasi baka may bagong darating na mas ok, na mas mamahalin tayo.",source:"One More Chance"},
+{text:"Sana ako na lang ulit.",source:"One More Chance"},
+{text:"Kaibigan mo lang ako. Kaibigan mo lang ako.",source:"Labs Kita... Okey Ka Lang?"},
+{text:"Kasi ’yung ganyang kalaking pagmamahal, imposibleng walang pupuntahan.",source:"That Thing Called Tadhana"},
+{text:"Alam mo ang babae, parang bulaklak ’yan. Huwag mong pipitasin kung di mo aalagaan.",source:"Filipino movie quote"},
+{text:"Mahal kita e.",source:"Labs Kita... Okey Ka Lang?"},
+{text:"Sabel, this must be love!",source:"The Working Girls"}]},
+{moods:["money","pricing","business","client"],triggers:["money","buy","sell","price","budget","salary","fee","client","bayad","gastos","invest","presyo","mahal","mura","quote","invoice","proposal","downpayment","rate","kita","negosyo","pera","singil","singilin"],answers:[
+{text:"Pera o bayong?",source:"MTB the Movie"},
+{text:"Ang pera natin, hindi basta-basta nauubos. Pero ang pasensya ko, konting-konti na lang!",source:"One More Try"},
+{text:"Gusto n’yo mura? Ako may alam na mura.",source:"Kasiping"},
+{text:"Negosyo o kalayaan? Bayan o sarili? Pumili ka!",source:"Heneral Luna"},
+{text:"Ang choice, para lang sa may pera.",source:"Hello, Love, Goodbye"},
+{text:"Walang personalan, trabaho lang.",source:"Markang Bungo"},
+{text:"Freedom, freedom, nasasabi mo lang ’yan dahil di ka gutom.",source:"Pauwi Na"},
+{text:"Nasasabi mo lang ’yan dahil gutom ka.",source:"Pauwi Na"}]},
+{moods:["work","career","project","deadline","creative"],triggers:["work","job","career","project","deadline","design","boss","meeting","proposal","business","trabaho","kliyente","client","layout","logo","brand","presentation","deck","revise","revision","overtime","pagod","burnout","opisina"],answers:[
+{text:"Walang personalan, trabaho lang.",source:"Markang Bungo"},
+{text:"Papunta pa lang tayo sa exciting part.",source:"The Legal Wife"},
+{text:"Kung walang kikilos, sinong kikilos? Kung di ngayon, kailan pa?",source:"Sister Stella L."},
+{text:"Walang himala. Ang himala ay nasa puso ng tao.",source:"Himala"},
+{text:"Musika ang gusto mong ipalamon? Sa pamilya mo?",source:"Labs Kita... Okey Ka Lang?"},
+{text:"Isa akong walang kakwenta-kwentang tao! Walang pangarap, walang ambisyon, walang direksyon!",source:"Labs Kita... Okey Ka Lang?"},
+{text:"Marami ka pang bigas na kakainin.",source:"Batas sa Aking Kamay"},
+{text:"I'll look into it, I'll get back to you on that, I'll give you an update.",source:"Kimmy Dora"}]},
+{moods:["risk","fear","danger","uncertain"],triggers:["risk","danger","wrong","fight","chaos","scared","afraid","problem","issue","takot","kabado","problema","away","gulo","delikado","panic","worried","anxious","baka","paano kung","multo","horror"],answers:[
+{text:"Buto kalansay, tabi-tabi po sa bangkay, lulubog, lilitaw sa saradong hukay!",source:"Magic Temple"},
+{text:"May uwi si Nanay, si Nanay sa bahay.",source:"Feng Shui"},
+{text:"Ang kapatid ko’y tao, hindi baboy damo!",source:"Minsa'y Isang Gamu-gamo"},
+{text:"Tahol, Goyo! Tahol!",source:"Goyo"},
+{text:"Hindi ka sundalo, Goyo. Isa kang aso.",source:"Goyo"},
+{text:"Bakit parang galit ka? Bakit parang kasalanan ko?",source:"Four Sisters and a Wedding"},
+{text:"Walang tubig, walang pagkain. Eh ’di magsayaw na lang tayo.",source:"Temptation Island"},
+{text:"Gunggong, barilin kita sa mukha eh.",source:"Da Best in Da West 2"}]},
+{moods:["self","identity","confidence","sad"],triggers:["ako","me","myself","self","worth","enough","sad","lonely","lost","confused","malungkot","pagod","sawa","hirap","mahirap","di ko kaya","hindi ko kaya","failure","fail","talunan","pangarap","ambisyon"],answers:[
+{text:"Walang himala. Ang himala ay nasa puso ng tao.",source:"Himala"},
+{text:"Isa akong walang kakwenta-kwentang tao! Walang pangarap, walang ambisyon, walang direksyon!",source:"Labs Kita... Okey Ka Lang?"},
+{text:"Pero kahit ganito ako, kahit kailan ’di ako nagsisi.",source:"Labs Kita... Okey Ka Lang?"},
+{text:"Ang kapatid ko’y tao, hindi baboy damo!",source:"Minsa'y Isang Gamu-gamo"},
+{text:"Maganda ako. Matalino ako.",source:"My Neighbor’s Wife"},
+{text:"Gutay-gutay na ang katawan ko, pati kaluluwa ko gutay-gutay na rin.",source:"Filipino movie quote"},
+{text:"Bakit pirmi tayong nakatingala?",source:"Goyo"},
+{text:"Bakit lagi tayong bulag na umaasa sa mga tagapagligtas?",source:"Goyo"}]},
+{moods:["choice","decision","uncertain"],triggers:["or","which","what should","ano dapat","alin","pili","pipiliin","decision","desisyon","choose","choice","option","best","mas okay","mas maganda","pumili"],answers:[
+{text:"Negosyo o kalayaan? Bayan o sarili? Pumili ka!",source:"Heneral Luna"},
+{text:"Pera o bayong?",source:"MTB the Movie"},
+{text:"Laban o bawi?",source:"Filipino game show movie quote"},
+{text:"Sa pula, sa puti. Tanggal ang mali.",source:"Filipino TV quote"},
+{text:"Ang choice, para lang sa may pera.",source:"Hello, Love, Goodbye"},
+{text:"Mahal mo ba ako dahil kailangan mo ako, o kailangan mo ako dahil mahal mo ako?",source:"Milan"},
+{text:"Di ako kumakain ng bigas, Major. Sinasaing ko muna para maging kanin!",source:"Batas sa Aking Kamay"},
+{text:"Kung sa Cavite di ka nagsisimba, dito sa Tondo magsisimba ka nang may bulak sa ilong.",source:"Iyo ang Tondo, Kaniya ang Cavite"}]},
+{moods:["timing","wait","patience"],triggers:["when","wait","later","now","today","tomorrow","kailan","ngayon","mamaya","bukas","hintay","maghintay","timing","oras","deadline","soon","muna"],answers:[
+{text:"Papunta pa lang tayo sa exciting part.",source:"The Legal Wife"},
+{text:"Bukas luluhod ang mga tala.",source:"Bukas Luluhod ang mga Tala"},
+{text:"Kukunin ko lang po ’yung tisa.",source:"Ang Tanging Ina"},
+{text:"Akala mo lang wala, pero meron, meron, meron!",source:"Bata, Bata, Paano Ka Ginawa?"},
+{text:"Walang himala. Ang himala ay nasa puso ng tao.",source:"Himala"},
+{text:"Sana ako na lang ulit.",source:"One More Chance"},
+{text:"May uwi si Nanay, si Nanay sa bahay.",source:"Feng Shui"},
+{text:"Kung di ngayon, kailan pa?",source:"Sister Stella L."}]},
+{moods:["uncertain","general"],triggers:[],answers:[
+{text:"Walang himala. Ang himala ay nasa puso ng tao.",source:"Himala"},
+{text:"Bakit parang galit ka? Bakit parang kasalanan ko?",source:"Four Sisters and a Wedding"},
+{text:"Mahal mo ba ako dahil kailangan mo ako, o kailangan mo ako dahil mahal mo ako?",source:"Milan"},
+{text:"Papunta pa lang tayo sa exciting part.",source:"The Legal Wife"},
+{text:"Akala mo lang wala, pero meron, meron, meron!",source:"Bata, Bata, Paano Ka Ginawa?"},
+{text:"Saging lang ang may puso!",source:"Apoy sa Dibdib ng Samar"},
+{text:"Ang mundo ay isang malaking Quiapo, maraming snatcher, maagawan ka, lumaban ka!",source:"No Other Woman"},
+{text:"Walang personalan, trabaho lang.",source:"Markang Bungo"},
+{text:"Buto kalansay, tabi-tabi po sa bangkay, lulubog, lilitaw sa saradong hukay!",source:"Magic Temple"},
+{text:"Pera o bayong?",source:"MTB the Movie"}]}];
+
+const questionInput=document.getElementById("question"),answer=document.getElementById("answer"),quote=document.getElementById("quote"),source=document.getElementById("source");
+let lastAnswer=null,questionCount=0,jokeTimeout=null;
+
+function normalizeText(text){return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[?!.,;:()"']/g," ").replace(/\s+/g," ").trim()}
+function scoreCategory(question,group){let score=0;const q=normalizeText(question);group.triggers.forEach(t=>{if(q.includes(t))score+=t.length>6?4:3});group.moods.forEach(m=>{if(q.includes(m))score+=2});if(/^(should|can|will|would|is|are|do|does|did|am)\b/.test(q))score+=group.moods.includes("yes")?2:0;if(/^(dapat|pwede|puwede|kaya|tuloy|ituloy|mag|may|meron|ba)\b/.test(q))score+=group.moods.includes("yes")?2:0;if(q.includes("ba")||q.includes("kaya"))score+=group.moods.includes("uncertain")?1:0;return score}
+function findBestGroup(question){let best=responses[responses.length-1],bestScore=0;responses.forEach(g=>{const s=scoreCategory(question,g);if(s>bestScore){bestScore=s;best=g}});return best}
+function getRandomAnswer(group){const pool=group.answers;let chosen=pool[Math.floor(Math.random()*pool.length)];if(pool.length>1){while(lastAnswer&&chosen.text===lastAnswer.text)chosen=pool[Math.floor(Math.random()*pool.length)]}lastAnswer=chosen;return chosen}
+function getDirectAnswer(question,group){const q=normalizeText(question),moods=group.moods;const isAskingShould=q.includes("should i")||q.includes("dapat ba")||q.includes("gawin ko ba")||q.includes("ituloy ko ba")||q.includes("tuloy ko ba");const isAskingCan=q.includes("can i")||q.includes("kaya ko ba")||q.includes("pwede ba")||q.includes("puwede ba");const isAskingWill=q.includes("will")||q.includes("mangyayari ba")||q.includes("magiging")||q.includes("ba siya")||q.includes("ba ako");
+if(moods.includes("love")){if(q.includes("ex")||q.includes("balikan"))return"Hindi agad. Kung babalik ka, dapat malinaw kung ano ang nagbago.";if(q.includes("text")||q.includes("chat")||q.includes("reply"))return"Oo, pero simple lang. Huwag mong gawing teleserye agad.";if(q.includes("crush")||q.includes("gusto")||q.includes("ligaw"))return"Oo, pero dahan-dahan. Huwag mong unahan ang eksena.";if(q.includes("mahal")||q.includes("love"))return"Kung mahal ka, dapat may kilos, hindi puro linya.";return"May chance, pero tingnan mo muna kung pagmamahal ba o attachment lang."}
+if(moods.includes("money")){if(q.includes("mura")||q.includes("lower")||q.includes("discount"))return"Huwag agad magbaba. Linawin muna ang scope at bayad.";if(q.includes("mahal")||q.includes("taasan")||q.includes("higher"))return"Oo, taasan mo kung mas malaki ang effort, risk, o value.";if(q.includes("client")||q.includes("kliyente"))return"Singilin nang malinaw. Kapag malabo ang usapan, malabo ang ending.";if(q.includes("buy")||q.includes("bili")||q.includes("invest"))return"Bilhin lang kung kaya ng budget at hindi dahil bored ka lang.";return"Protektahan mo muna ang value bago ka mag-oo."}
+if(moods.includes("work")){if(q.includes("quit")||q.includes("resign")||q.includes("alis"))return"Huwag biglaan. Gumawa muna ng exit plan.";if(q.includes("deadline")||q.includes("rush"))return"Oo, pero dapat may kapalit: oras, scope, o bayad.";if(q.includes("revision")||q.includes("revise"))return"Pwede, pero lagyan mo ng limit.";if(q.includes("proposal")||q.includes("pitch"))return"Oo, pero linawin muna ang value bago ang drama.";return"Ituloy, pero ayusin muna ang scope."}
+if(moods.includes("no")||moods.includes("stop")){if(q.includes("red flag")||q.includes("delikado"))return"Hindi. Umalis ka muna sa eksenang iyan.";if(q.includes("cancel"))return"Oo, i-cancel kung hindi na aligned o healthy.";if(q.includes("quit")||q.includes("stop")||q.includes("itigil"))return"Itigil mo kung mas inuubos ka na kaysa tinutulungan.";return"Hindi muna. May mali sa timing o setup."}
+if(moods.includes("risk")||moods.includes("fear")){if(q.includes("takot")||q.includes("kabado"))return"Normal kabahan. Pero hindi lahat ng kaba ay warning.";if(q.includes("danger")||q.includes("delikado")||q.includes("risk"))return"Mag-ingat. Pumasok ka lang kung may plano B.";if(q.includes("paano kung")||q.includes("what if"))return"Paghandaan ang worst case, pero huwag doon tumira.";return"Hindi ito hard no, pero hindi rin casual yes."}
+if(moods.includes("self")){if(q.includes("di ko kaya")||q.includes("hindi ko kaya"))return"Kaya mo, pero hatiin mo sa mas maliit na steps.";if(q.includes("pagod")||q.includes("burnout"))return"Magpahinga. Hindi failure ang pause.";if(q.includes("malungkot")||q.includes("sad"))return"Huwag mong solohin. Kailangan ng supporting cast minsan.";return"Hindi ka talo. Nasa mahirap na part ka lang."}
+if(moods.includes("choice")||moods.includes("decision")){if(q.includes("alin")||q.includes("which")||q.includes("or"))return"Piliin mo ang mas malinaw, hindi lang ang mas exciting.";if(q.includes("mas maganda")||q.includes("best"))return"Mas maganda ang may peace, budget, at direction.";return"Piliin mo ang may mas kaunting drama at mas maraming katotohanan."}
+if(moods.includes("timing")){if(q.includes("ngayon")||q.includes("now")||q.includes("today"))return"Kung emosyon lang ang dahilan, huwag ngayon.";if(q.includes("bukas")||q.includes("tomorrow")||q.includes("later")||q.includes("mamaya"))return"Mas okay mamaya o bukas kung mas malinaw ang ulo mo.";if(q.includes("wait")||q.includes("hintay"))return"Maghintay ka muna. Timing ang issue, hindi desire.";return"Hindi pa. Hintayin ang mas malinaw na cue."}
+if(moods.includes("yes")||moods.includes("go")){if(isAskingCan)return"Oo, kaya mo. Pero kailangan mong gumalaw, hindi lang umasa sa sign.";if(isAskingWill)return"May chance, pero hindi gagalaw kung wala kang gagawin.";if(isAskingShould)return"Oo, ituloy mo. Pero gawin mong intentional, hindi impulsive.";return"Oo. Mukhang ito ang eksenang dapat mong pasukin."}
+return"Hindi pa malinaw ang sagot. Ayusin muna ang tanong."}
+
+function resetAnswer(){quote.textContent="";source.textContent="";quote.classList.remove("blink-fast");answer.classList.remove("show");if(jokeTimeout){clearTimeout(jokeTimeout);jokeTimeout=null}}
+function askOracle(){const question=questionInput.value.trim();if(!question){resetAnswer();return}questionCount+=1;const jokeResponses=[{text:"Akala mo happy happy lang 'to? Tingin ka sa ilalim ng kama mo. Baka may nakatira na dyan."},{text:"Quisque suos patimur manes. Ignis natura renovatur integra. 'Wag kang lilingon."}];const shouldShowJoke=questionCount>2&&Math.random()<0.08;answer.classList.remove("show");if(shouldShowJoke){const joke=jokeResponses[Math.floor(Math.random()*jokeResponses.length)];setTimeout(()=>{quote.textContent=`“${joke.text}”`;source.textContent="";quote.classList.add("blink-fast");answer.classList.add("show");jokeTimeout=setTimeout(()=>{resetAnswer()},15000)},160);return}const group=findBestGroup(question),chosen=getRandomAnswer(group);setTimeout(()=>{quote.classList.remove("blink-fast");quote.textContent=`“${chosen.text}”`;source.textContent=chosen.source;answer.classList.add("show")},160)}
+function autoResizeInput(){questionInput.style.height="auto";questionInput.style.height=`${questionInput.scrollHeight}px`}
+questionInput.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();askOracle()}});
+questionInput.addEventListener("input",()=>{autoResizeInput();if(!questionInput.value.trim()){resetAnswer();lastAnswer=null}});
+window.addEventListener("load",()=>questionInput.focus());
+</script>
+</body>
+</html>
